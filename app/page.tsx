@@ -1,69 +1,186 @@
-import Image from "next/image";
+"use client";
+
+import { FormEvent, useState, useEffect } from "react";
+
+type Todo = {
+  id: number;
+  text: string;
+  completed: boolean;
+};
 
 export default function Home() {
+  const [todoText, setTodoText] = useState("");
+  const [todos, setTodos] = useState<Todo[]>([]);
+
+  async function addTodo(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = todoText.trim();
+
+    if (!text) return;
+
+    try {
+      const response = await fetch("/api/todos", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ text, completed: false }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to add todo");
+      }
+      setTodos(data);
+      setTodoText("");
+    } catch (error) {
+      console.error("Error adding todo:", error);
+    }
+  }
+
+  async function toggleTodo(id: number) {
+
+    
+    const todo = todos.find((todo) => todo.id === id);
+    if (!todo) return;
+    const updatedTodo = { ...todo, completed: !todo.completed }; 
+    try {
+      const response = await fetch("/api/todos", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(updatedTodo),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to update todo");
+      }
+      setTodos(data);
+
+    } catch (error) {
+      console.error("Error updating todo:", error);
+    }
+  }
+
+ async function deleteTodo(id: number) {
+
+    try{
+      const response = await fetch(`/api/todos?id=${id}`, {
+        method: "DELETE",
+      });
+      const data = await response.json();
+      console.log(data)
+      setTodos(data);
+    }catch(error){
+      console.error("Error deleting todo:", error);
+    }
+  }
+
+  useEffect(() => {
+    const fetchTodos = async () => {
+      try {
+        const response = await fetch("/api/todos");
+        if (!response.ok) {
+          throw new Error("Failed to fetch todos");
+        }
+        const data = await response.json();
+        setTodos(data);
+      } catch (error) {
+        console.error("Error fetching todos:", error);
+      }
+    };
+
+    fetchTodos();
+  }, []);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main className="min-h-screen bg-[#f4f1ea] px-5 py-12 text-slate-950 sm:px-8">
+      <section className="mx-auto w-full max-w-2xl">
+        <header className="mb-8">
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.24em] text-[#e65f38]">
+            Daily focus
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          <h1 className="text-4xl font-black tracking-tight sm:text-5xl">
+            My todos
+          </h1>
+        </header>
+
+        <form
+          onSubmit={addTodo}
+          className="mb-8 flex flex-col gap-3 rounded-2xl border-2 border-slate-950 bg-white p-3 shadow-[5px_5px_0_#1e293b] sm:flex-row"
+        >
+          <label htmlFor="todo" className="sr-only">
+            Todo text
+          </label>
+          <input
+            id="todo"
+            value={todoText}
+            onChange={(event) => setTodoText(event.target.value)}
+            placeholder="What needs to be done?"
+            className="min-w-0 flex-1 rounded-xl px-4 py-3 text-base outline-none placeholder:text-slate-400 focus:bg-[#fff9e8]"
+          />
+          <button
+            type="submit"
+            className="rounded-xl bg-[#e65f38] px-6 py-3 font-bold text-white transition-transform hover:-translate-y-0.5 active:translate-y-0"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            Add todo
+          </button>
+        </form>
+
+        <div className="mb-3 flex items-end justify-between">
+          <h2 className="text-lg font-bold">Todo list</h2>
+          <span className="text-sm text-slate-500">
+            {todos.length} {todos.length === 1 ? "item" : "items"}
+          </span>
         </div>
-      </main>
-    </div>
+
+        {todos.length === 0 ? (
+          <div className="rounded-2xl border-2 border-dashed border-slate-300 py-12 text-center text-slate-500">
+            No todos yet. Add one above.
+          </div>
+        ) : (
+          <ul className="space-y-3">
+            {todos.map((todo) => (
+              <li
+                key={todo.id}
+                className="flex items-center gap-3 rounded-2xl border-2 border-slate-950 bg-white p-3"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleTodo(todo.id)}
+                  aria-label={
+                    todo.completed
+                      ? "Mark todo incomplete"
+                      : "Mark todo complete"
+                  }
+                  className={`grid size-7 shrink-0 place-items-center rounded-full border-2 border-slate-950 ${todo.completed ? "bg-[#83c5be]" : "bg-white"}`}
+                >
+                  {todo.completed && (
+                    <span aria-hidden="true" className="text-sm font-black">
+                      ✓
+                    </span>
+                  )}
+                </button>
+                <span
+                  className={`min-w-0 flex-1 break-words ${todo.completed ? "text-slate-400 line-through" : "text-slate-950"}`}
+                >
+                  {todo.text}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => deleteTodo(todo.id)}
+                  aria-label={`Delete ${todo.text}`}
+                  className="rounded-lg px-2 py-1 text-sm font-bold text-slate-500 hover:bg-red-50 hover:text-red-600"
+                >
+                  Delete
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
   );
 }
